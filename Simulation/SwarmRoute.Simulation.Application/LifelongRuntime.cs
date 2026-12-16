@@ -1,3 +1,4 @@
+using SwarmRoute.Dispatch.Application;
 using SwarmRoute.Dispatch.Application.Contract;
 using SwarmRoute.Dispatch.Domain;
 using SwarmRoute.Map.Domain.ValueObjects;
@@ -17,7 +18,7 @@ namespace SwarmRoute.Simulation.Application;
 /// again — continuous operation. The dispatcher reads the backlog as a snapshot; this runtime owns mutating it.
 /// </para>
 /// </summary>
-public sealed class LifelongRuntime
+public sealed partial class LifelongRuntime
 {
     private readonly ITaskDispatcher _dispatcher;
     private readonly RoadmapGraph _graph;
@@ -34,11 +35,13 @@ public sealed class LifelongRuntime
     /// as the clock reaches each release.</summary>
     private readonly Queue<TransportTask> _unreleased;
 
-    /// <summary>Per-task ledger entry: when it was released, assigned, and completed (each null until it happens).</summary>
-    private sealed class TaskRecord
+    /// <summary>One task can reach its dock without finishing service and clearing to parking by the horizon.</summary>
+    private sealed class TaskRecord(TransportTask task)
     {
-        public long ReleaseTick;
+        public long ReleaseTick => task.ReleaseMs;
+        public string GoalSiteId => task.GoalSiteId;
         public long? AssignTick;
+        public long? DockTick;
         public long? CompleteTick;
     }
 
@@ -60,18 +63,22 @@ public sealed class LifelongRuntime
         IReadOnlyList<TransportTask> tasks,
         IReadOnlyDictionary<string, StationDefinition> stationByDock,
         RoadmapGraph graph,
-        long horizonTicks)
+        long horizonTicks,
+        EtaTaskDispatcher? etaDispatcher = null,
+        EtaScope? etaScope = null)
     {
         _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
         _allTasks = tasks ?? throw new ArgumentNullException(nameof(tasks));
         _stationByDock = stationByDock ?? throw new ArgumentNullException(nameof(stationByDock));
         _graph = graph ?? throw new ArgumentNullException(nameof(graph));
         HorizonTicks = horizonTicks;
+        if (etaDispatcher is not null)
+            _learning = new LearningRun(etaDispatcher, etaScope ?? throw new ArgumentNullException(nameof(etaScope)));
 
         _unreleased = new Queue<TransportTask>(
             _allTasks.OrderBy(t => t.ReleaseMs).ThenBy(t => t.TaskId, StringComparer.Ordinal));
         foreach (var t in _allTasks)
-            _ledger[t.TaskId] = new TaskRecord { ReleaseTick = t.ReleaseMs };
+            _ledger[t.TaskId] = new TaskRecord(t);
     }
 
     /// <summary>The horizon (in ticks) the lifelong run executes to before stopping and reporting throughput.</summary>
@@ -92,6 +99,8 @@ public sealed class LifelongRuntime
         while (_unreleased.Count > 0 && _unreleased.Peek().ReleaseMs <= nowTick)
             _backlog.Add(_unreleased.Dequeue());
         _maxQueueDepth = Math.Max(_maxQueueDepth, _backlog.Count);
+        if (_learning is not null)
+            _learning.ObservedThrough = nowTick;
     }
 
     /// <summary>Samples how many AGVs are parked this tick (the peak feeds parking-saturation).</summary>
@@ -109,7 +118,10 @@ public sealed class LifelongRuntime
         if (_backlog.Count == 0)
             return null;
 
-        var assignment = _dispatcher.AssignNext(agentId, currentSiteId, _backlog, _graph, nowTick);
+        var decision = _learning is null ? null : Decide(_learning, agentId, currentSiteId, nowTick);
+        var assignment = _learning is null
+            ? _dispatcher.AssignNext(agentId, currentSiteId, _backlog, _graph, nowTick)
+            : decision?.Assignment;
         if (assignment is null)
             return null;
 
@@ -121,6 +133,8 @@ public sealed class LifelongRuntime
         _backlog.RemoveAll(t => string.Equals(t.TaskId, assignment.Task.TaskId, StringComparison.Ordinal));
         _ledger[assignment.Task.TaskId].AssignTick = nowTick;
         _activeTaskByAgent[agentId] = assignment.Task.TaskId;
+        if (decision is not null)
+            _learning!.Record(decision);
         return (assignment, station);
     }
 

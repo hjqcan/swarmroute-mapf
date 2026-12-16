@@ -20,6 +20,7 @@ DDD 约定进行整洁架构重构后的产物。车队控制问题被拆解为
 | **Liveness — 活性** | 让车队持续推进，两种纯决策方式：在预约授予时**预防**等待环（TrafficControl 所查询的 RAG 环检测），并拥有同步的 `ILivenessPolicy`，解决预约表看不见的**物理**僵局（对头让行、PIBT、CBS、停放车辆侧让）。 | [Liveness/README.zh-CN.md](Liveness/README.zh-CN.md) |
 | **Coordination — 協調** | RHCR 滚动时域控制循环，将四个领域编排为一个车队 tick。 | [Coordination/README.zh-CN.md](Coordination/README.zh-CN.md) |
 | **Simulation — 模擬** | 无数据库的闭环 **执行器 + 校验器**，以及驱动整个技术栈的 HTTP 回放 API。 | [Simulation/README.zh-CN.md](Simulation/README.zh-CN.md) |
+| **FleetLearning — 车队学习** | 从长期仿真采集到站耗时，离线训练，在同等紧急的任务之间验证派单建议。 | [复跑实验与接入说明](FleetLearning/README.md) |
 | **SwarmRoute Web — 前端** | React/Vite 实现的「调度员控制台」，可运行场景并在画布上回放。 | [host/swarmroute-web/README.zh-CN.md](host/swarmroute-web/README.zh-CN.md) |
 
 设计背景与团队计划见 [`docs/architecture-design.md`](docs/architecture-design.md) 和

@@ -18,6 +18,7 @@ simulation:
 | **Liveness — 活性** | Keeps the fleet making progress, two decision-only ways: **prevents** wait-for cycles at reservation grant time (the RAG check TrafficControl consults), and owns the synchronous `ILivenessPolicy` that resolves **physical** standoffs (head-on yield, PIBT, CBS, parked step-aside) the reservation table cannot see. | [Liveness/README.md](Liveness/README.md) |
 | **Coordination — 協調** | The RHCR rolling-horizon control loop that orchestrates the four domains into one fleet tick. | [Coordination/README.md](Coordination/README.md) |
 | **Simulation — 模擬** | DB-free closed-loop **executor + verifier** and the HTTP replay API that drives the whole stack. | [Simulation/README.md](Simulation/README.md) |
+| **FleetLearning** | Optional offline dock ETA training, shadow scoring and controlled re-ranking in lifelong simulation. | [Run the experiment](FleetLearning/README.md) |
 | **SwarmRoute Web — 前端** | React/Vite "dispatcher's console" that runs scenarios and replays them on a canvas. | [host/swarmroute-web/README.md](host/swarmroute-web/README.md) |
 
 Design background and the team plan live in [`docs/architecture-design.md`](docs/architecture-design.md) and

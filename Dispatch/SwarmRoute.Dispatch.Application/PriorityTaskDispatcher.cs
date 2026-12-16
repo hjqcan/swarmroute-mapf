@@ -32,6 +32,12 @@ public sealed class PriorityTaskDispatcher : ITaskDispatcher
         IReadOnlyList<TransportTask> pending,
         RoadmapGraph roadmap,
         long nowMs = 0)
+        => Select(agentId, currentSiteId, pending, roadmap, nowMs, distances: null);
+
+    // Optional decision-local cache lets the ETA snapshot reuse the exact distances used for ranking.
+    internal static TaskAssignment? Select(
+        string agentId, string currentSiteId, IReadOnlyList<TransportTask> pending,
+        RoadmapGraph roadmap, long nowMs, Dictionary<string, long?>? distances)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(agentId);
         ArgumentException.ThrowIfNullOrWhiteSpace(currentSiteId);
@@ -47,7 +53,13 @@ public sealed class PriorityTaskDispatcher : ITaskDispatcher
             if (task.ReleaseMs > nowMs)
                 continue;
 
-            var key = RankKey.For(task, currentSiteId, roadmap);
+            if (distances is null || !distances.TryGetValue(task.GoalSiteId, out var distance))
+            {
+                distance = currentSiteId == task.GoalSiteId ? 0L : roadmap.DistanceTo(currentSiteId, task.GoalSiteId);
+                distances?.Add(task.GoalSiteId, distance);
+            }
+            var key = new RankKey(-(long)task.Priority, task.DeadlineMs ?? long.MaxValue,
+                distance ?? long.MaxValue, task.TaskId);
             if (best is null || key.IsBetterThan(bestKey))
             {
                 best = task;
@@ -65,20 +77,6 @@ public sealed class PriorityTaskDispatcher : ITaskDispatcher
     /// </summary>
     private readonly record struct RankKey(long NegPriority, long Deadline, long Distance, string TaskId)
     {
-        public static RankKey For(TransportTask task, string fromSiteId, RoadmapGraph roadmap)
-        {
-            // No deadline => least urgent: sorts after any dated task.
-            var deadline = task.DeadlineMs ?? long.MaxValue;
-
-            // Same site => distance 0; unreachable / unknown goal => farthest (still eligible, just last).
-            var distance =
-                string.Equals(fromSiteId, task.GoalSiteId, StringComparison.Ordinal)
-                    ? 0L
-                    : roadmap.DistanceTo(fromSiteId, task.GoalSiteId) ?? long.MaxValue;
-
-            return new RankKey(-(long)task.Priority, deadline, distance, task.TaskId);
-        }
-
         /// <summary>True when this key ranks strictly ahead of <paramref name="other"/> under the total order.</summary>
         public bool IsBetterThan(RankKey other)
         {

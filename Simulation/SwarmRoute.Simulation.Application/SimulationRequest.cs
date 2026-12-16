@@ -1,3 +1,4 @@
+using SwarmRoute.Dispatch.Application.Contract;
 using SwarmRoute.Liveness.Application.Contract.Policy;
 using SwarmRoute.PathPlanning.Domain.Shared.Enums;
 
@@ -104,6 +105,9 @@ namespace SwarmRoute.Simulation.Application;
 /// blocking station weighs let-pass vs go-first numerically (default <see langword="false"/> ⇒ the V2/V1 gate ⇒
 /// byte-identical). Inert outside a lifelong run.
 /// </param>
+/// <param name="FleetLearning">Opt in to ETA recording or scoring on a horizon-bounded lifelong run.</param>
+/// <param name="EtaMinimumImprovementTicks">Minimum predicted gain required to switch tasks.</param>
+/// <param name="LifelongTaskSeed">Vary the task stream independently of layout and initial poses.</param>
 public sealed record SimulationRequest(
     int Width,
     int Height,
@@ -123,7 +127,10 @@ public sealed record SimulationRequest(
     StationScenarioKind? StationScenario = null,
     ScenarioMode ScenarioMode = ScenarioMode.RandomStress,
     long? LifelongHorizonTicks = null,
-    bool LifelongCostBasedAdmission = false);
+    bool LifelongCostBasedAdmission = false,
+    DispatchEtaMode FleetLearning = DispatchEtaMode.Off,
+    long EtaMinimumImprovementTicks = 0,
+    int? LifelongTaskSeed = null);
 
 /// <summary>(FMS-V1 R2) The built-in FMS station demo layouts a <see cref="SimulationRequest"/> may opt into.</summary>
 public enum StationScenarioKind

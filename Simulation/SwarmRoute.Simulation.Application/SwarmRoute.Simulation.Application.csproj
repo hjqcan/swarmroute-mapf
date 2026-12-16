@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\..\FleetLearning\SwarmRoute.FleetLearning.Application.Contract\SwarmRoute.FleetLearning.Application.Contract.csproj" />
+
     <!-- Shared kernel (ResourceRef / SpaceTimePath). -->
     <ProjectReference Include="..\..\Shared\SwarmRoute.SpatioTemporal.Kernel\SwarmRoute.SpatioTemporal.Kernel.csproj" />
 
