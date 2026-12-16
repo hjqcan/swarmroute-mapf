@@ -18,6 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\FleetLearning\SwarmRoute.FleetLearning.Application\SwarmRoute.FleetLearning.Application.csproj" />
     <!-- Context composition roots (each context's *NativeInjectorBootStrapper). -->
     <ProjectReference Include="..\..\Map\SwarmRoute.Map.Infra.CrossCutting.IoC\SwarmRoute.Map.Infra.CrossCutting.IoC.csproj" />
     <ProjectReference Include="..\..\PathPlanning\SwarmRoute.PathPlanning.Infra.CrossCutting.IoC\SwarmRoute.PathPlanning.Infra.CrossCutting.IoC.csproj" />

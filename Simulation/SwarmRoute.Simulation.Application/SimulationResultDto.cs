@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using SwarmRoute.FleetLearning.Application.Contract;
 
 namespace SwarmRoute.Simulation.Application;
 
@@ -23,7 +24,8 @@ public sealed record SimulationResultDto(
     RobustnessDto? Robustness = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DelayResilienceDto? DelayResilience = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OrderDispatchReportDto? OrderDispatch = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LifelongMetricsDto? Lifelong = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LifelongMetricsDto? Lifelong = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] FleetLearningReport? FleetLearning = null);
 
 /// <summary>
 /// (FMS-V3) Lifelong-dispatch run metrics — present ONLY on a horizon-bounded

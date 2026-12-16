@@ -6,6 +6,8 @@ using SwarmRoute.PathPlanning.Domain.Planners;
 using SwarmRoute.PathPlanning.Domain.Shared.Enums;
 using SwarmRoute.SpatioTemporal.Kernel;
 using SwarmRoute.EventBus.Extensions;
+using SwarmRoute.FleetLearning.Application;
+using SwarmRoute.FleetLearning.Application.Contract;
 using SwarmRoute.Host;
 using SwarmRoute.Host.Adapters;
 using SwarmRoute.Map.Infra.CrossCutting.IoC;
@@ -105,6 +107,8 @@ builder.AddSwarmRouteFms();
 //     AddControllers() automatically.
 builder.Services.AddScoped<ISimulationEngineFactory, InMemorySimulationEngineFactory>();
 builder.Services.AddSimulation();
+builder.Services.AddSingleton<IEtaModelProvider>(_ =>
+    new JsonEtaModelProvider(builder.Configuration["FleetLearning:ModelPath"]));
 
 // 7b'. Autonomous dispatcher demo fleet (Track B), opt-in via Dispatcher:Enabled. When on, it overrides the
 //      DB-backed IRoadmapQueryService + inert goal source with an in-memory grid + dispatch-flow demo: orders

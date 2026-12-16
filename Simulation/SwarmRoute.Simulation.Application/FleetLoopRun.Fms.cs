@@ -228,6 +228,7 @@ internal sealed partial class FleetLoopRun
             // ms == ticks (HopMs == 1); clamp to at least one tick so a service is always observable.
             var ticks = (int)Math.Min(int.MaxValue, Math.Max(1, dockStation.ServiceDurationMs));
             ag.MissionState = AgvMissionState.InService;
+            _lifelong?.RecordDockArrival(ag.Id, here, _tick);
             ag.Mobility = MobilityClass.ImmovableUntilServiceComplete;
             ag.ServiceTicksRemaining = ticks;
             ag.FmsGoalOverride = null;

@@ -1,7 +1,10 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.Extensions.Logging;
 using SwarmRoute.Dispatch.Application;
 using SwarmRoute.Dispatch.Application.Contract;
 using SwarmRoute.Dispatch.Domain.Endpoints;
+using SwarmRoute.FleetLearning.Application.Contract;
 using SwarmRoute.Liveness.Application.Contract.Policy;
 using SwarmRoute.Liveness.Application.Policy;
 using SwarmRoute.PathPlanning.Domain.Shared.Enums;
@@ -24,13 +27,16 @@ public sealed class SimulationService : ISimulationService
     private readonly FleetLoopDriver _loopDriver;
     private readonly ISimulationEngineFactory _engineFactory;
     private readonly ILogger<SimulationService> _logger;
+    private readonly IEtaModelProvider? _etaModels;
 
     public SimulationService(
         GridFieldFactory gridFactory,
         FleetLoopDriver loopDriver,
         ISimulationEngineFactory engineFactory,
-        ILogger<SimulationService> logger)
+        ILogger<SimulationService> logger,
+        IEtaModelProvider? etaModels = null)
     {
+        _etaModels = etaModels;
         _gridFactory = gridFactory ?? throw new ArgumentNullException(nameof(gridFactory));
         _loopDriver = loopDriver ?? throw new ArgumentNullException(nameof(loopDriver));
         _engineFactory = engineFactory ?? throw new ArgumentNullException(nameof(engineFactory));
@@ -311,7 +317,7 @@ public sealed class SimulationService : ISimulationService
         var taskCount = LifelongTaskCount(request, horizon);
         var scenario = LifelongScenarioBuilder.Build(
             _gridFactory, request.Width, request.Height, request.AgvCount, taskCount, horizon,
-            request.Seed ?? DefaultSeed);
+            request.Seed ?? DefaultSeed, request.LifelongTaskSeed);
 
         // The engine is created WITH the catalog so the dock-admission scheduler shares this run's reservation table,
         // optionally with cost-based admission (a long-service blocking station then weighs let-pass vs go-first). SIPP
@@ -334,10 +340,19 @@ public sealed class SimulationService : ISimulationService
             scenario.Field.Graph,
             new LivenessOptions { JointResolver = jointResolver, StepAside = true });
 
-        // The lifelong runtime: the deterministic priority dispatcher over the generated task stream + the dock index.
-        // The loop runs to exactly the horizon (the driver's maxTicks IS the horizon), re-tasking on each clear-to-park.
+        // Pin one read-only model per run. Neither the provider nor a snapshot is needed on the default path.
+        var mode = request.FleetLearning;
+        if (!Enum.IsDefined(mode))
+            throw new ArgumentOutOfRangeException(nameof(request.FleetLearning));
+        var scope = mode == DispatchEtaMode.Off ? null : CreateEtaScope(scenario);
+        var model = mode is DispatchEtaMode.Shadow or DispatchEtaMode.Apply
+            ? LoadModel(scope!)
+            : new EtaModelLoad(null);
+        var etaDispatcher = scope is null ? null
+            : new EtaTaskDispatcher(mode, model.Estimator, request.EtaMinimumImprovementTicks);
         var lifelong = new LifelongRuntime(
-            new PriorityTaskDispatcher(), scenario.Tasks, scenario.StationByDock, scenario.Field.Graph, horizon);
+            new PriorityTaskDispatcher(), scenario.Tasks, scenario.StationByDock, scenario.Field.Graph, horizon,
+            etaDispatcher, scope);
 
         var loop = await _loopDriver
             .RunToCompletionAsync(
@@ -354,7 +369,48 @@ public sealed class SimulationService : ISimulationService
                 cancellationToken: cancellationToken)
             .ConfigureAwait(false);
 
-        return Map(scenario.Field, scenario.Agents, loop, emitTrace: request.EmitTrace, fms: scenario.Fms);
+        var result = Map(scenario.Field, scenario.Agents, loop, emitTrace: request.EmitTrace, fms: scenario.Fms);
+        return scope is null ? result : result with
+        {
+            FleetLearning = lifelong.BuildLearningReport(mode, model.Estimator?.ModelVersion, model.Issue)
+        };
+    }
+
+    private EtaModelLoad LoadModel(EtaScope scope)
+    {
+        try
+        {
+            var model = _etaModels?.Load(scope) ?? new EtaModelLoad(null, "model-not-configured");
+            if (model.Estimator is null)
+                return model;
+            var version = model.Estimator.ModelVersion;
+            return string.IsNullOrWhiteSpace(version)
+                ? new EtaModelLoad(null, "invalid-version")
+                : new EtaModelLoad(new PinnedEstimator(model.Estimator, version));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "FleetLearning could not load an ETA model. Using priority dispatch.");
+            return new EtaModelLoad(null, "model-load-failed");
+        }
+    }
+
+    // A provider cannot change the accepted model version between two decisions in the same run.
+    private sealed class PinnedEstimator(IDispatchEtaEstimator estimator, string version) : IDispatchEtaEstimator
+    {
+        public string ModelVersion => version;
+        public EtaForecast? Estimate(EtaBatch batch) => estimator.Estimate(batch);
+    }
+
+    private static EtaScope CreateEtaScope(LifelongScenarioBuilder.Scenario scenario)
+    {
+        // This scenario always uses a uniform four-neighbour grid. Hash the actual endpoint layout,
+        // never the engine's per-run random roadmap id or the external order seed.
+        var field = scenario.Field;
+        var layout = FormattableString.Invariant(
+            $"grid4-unit-v1/{field.Width}x{field.Height}/service={LifelongScenarioBuilder.ServiceDurationMs}/docks={string.Join(',', scenario.WorkstationDocks)}/parking={string.Join(',', scenario.ParkingSlots)}");
+        var version = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(layout)));
+        return new EtaScope(DockEta.Source, "grid-lab", version, DockEta.FeatureVersion, DurationUnit.FleetTick);
     }
 
     private static IReadOnlyDictionary<string, (double X, double Y)> PositionById(GridField field)

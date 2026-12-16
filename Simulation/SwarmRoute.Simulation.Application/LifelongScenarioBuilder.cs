@@ -67,7 +67,8 @@ public static class LifelongScenarioBuilder
     /// <exception cref="ArgumentNullException">If <paramref name="gridFactory"/> is null.</exception>
     /// <exception cref="ArgumentException">If the grid cannot host the fleet plus at least one workstation and one parking.</exception>
     public static Scenario Build(
-        GridFieldFactory gridFactory, int width, int height, int agvCount, int taskCount, long horizonTicks, int seed)
+        GridFieldFactory gridFactory, int width, int height, int agvCount, int taskCount, long horizonTicks, int seed,
+        int? taskSeed = null)
     {
         ArgumentNullException.ThrowIfNull(gridFactory);
         ArgumentOutOfRangeException.ThrowIfLessThan(agvCount, 1);
@@ -126,7 +127,7 @@ public static class LifelongScenarioBuilder
 
         // 5. The transport-task stream. Goals are drawn round-robin across the workstation docks (so the backlog is not
         //    all the same goal), released uniformly across the horizon so the dispatcher faces a real arriving backlog.
-        var tasks = BuildTaskStream(workstations, taskCount, horizonTicks, seed + 11);
+        var tasks = BuildTaskStream(workstations, taskCount, horizonTicks, taskSeed ?? (seed + 11));
 
         // 6. Starts: distinct transit-core cells clear of the safe-rest set (so an AGV begins idle-parked on a transit
         //    cell, not on a workstation/parking it would block). Fall back to any free cell if the core is too small.
