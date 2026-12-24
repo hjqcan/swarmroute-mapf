@@ -87,4 +87,41 @@ public sealed class ScenarioClosedLoopTests
                 .GetAwaiter().GetResult());
         Assert.Contains("MovingAI", ex.Message);
     }
+
+    private const string WalledMap = "type octile\nheight 6\nwidth 8\nmap\n" +
+        "...@....\n...@....\n........\n...@....\n...@....\n...@....\n";
+
+    private static string Scen(params (int StartX, int StartY, int GoalX, int GoalY)[] tasks)
+        => "version 1\n" + string.Concat(tasks.Select(t =>
+            $"0\twalled.map\t8\t6\t{t.StartX}\t{t.StartY}\t{t.GoalX}\t{t.GoalY}\t1.0\n"));
+
+    [Fact]
+    public void Imported_MovingAI_scenario_fixes_each_AGVs_start_and_goal()
+    {
+        // Three tasks; the fleet of two runs the first two. AGV 2's goal is AGV 1's start, as benchmarks allow.
+        var scen = Scen((0, 0, 7, 5), (7, 0, 0, 0), (1, 1, 6, 1));
+
+        var r = Svc().RunAsync(new SimulationRequest(4, 4, 2, 99, PlannerKind.Sipp,
+                MovingAiMap: WalledMap, MovingAiScenario: scen))
+            .GetAwaiter().GetResult();
+
+        Assert.Equal(new[] { "r0c0", "r0c7" }, r.Agents.Select(a => a.StartSiteId));
+        Assert.Equal(new[] { "r5c7", "r0c0" }, r.Agents.Select(a => a.GoalSiteId));
+        Assert.Equal(0, r.Stats.Collisions);
+        Assert.Equal("Completed", r.Stats.Status);
+    }
+
+    [Fact]
+    public void Invalid_MovingAI_scenario_fails_with_a_clear_error()
+    {
+        SimulationRequest Request(string scen, string? map = WalledMap, int agvs = 2)
+            => new(4, 4, agvs, 1, PlannerKind.Sipp, MovingAiMap: map, MovingAiScenario: scen);
+        string Error(SimulationRequest request)
+            => Assert.Throws<ArgumentException>(() => Svc().RunAsync(request).GetAwaiter().GetResult()).Message;
+
+        Assert.Contains("requires MovingAiMap", Error(Request(Scen((0, 0, 1, 1), (1, 0, 2, 1)), map: null)));
+        Assert.Contains("1 task(s)", Error(Request(Scen((0, 0, 1, 1)))));
+        Assert.Contains("'r0c3'", Error(Request(Scen((0, 0, 1, 1), (3, 0, 2, 1)))));
+        Assert.Contains("share a start or a goal", Error(Request(Scen((0, 0, 1, 1), (0, 0, 2, 1)))));
+    }
 }

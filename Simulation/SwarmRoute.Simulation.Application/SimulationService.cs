@@ -96,22 +96,27 @@ public sealed class SimulationService : ISimulationService
         // Per-agent starts + a pool of distinct goals (one per agent); the dispatcher then MATCHES goals to AGVs by the
         // configured policy. Random keeps the shuffled pairing (byte-identical); Nearest/Optimal cut total travel.
         IReadOnlyList<string> starts;
-        IReadOnlyList<string> goalPool;
+        IReadOnlyList<string> goals;
         var continuationStarts = ValidContinuationStarts(request, field);
-        if (continuationStarts is not null)
+        if (request.MovingAiScenario is not null)
+        {
+            (starts, goals) = BenchmarkScenarioLayout(request, importedMap, field);
+        }
+        else if (continuationStarts is not null)
         {
             var startSet = continuationStarts.ToHashSet(StringComparer.Ordinal);
             starts = continuationStarts;
-            goalPool = Shuffle(allCells.Where(c => !startSet.Contains(c)).ToList(), rng).Take(request.AgvCount).ToList();
+            var goalPool = Shuffle(allCells.Where(c => !startSet.Contains(c)).ToList(), rng).Take(request.AgvCount).ToList();
+            goals = TaskDispatcher.Assign(starts, goalPool, field.Graph, request.Assignment);
         }
         else
         {
             var shuffled = Shuffle(allCells, rng);
             starts = shuffled.Take(request.AgvCount).ToList();
-            goalPool = shuffled.Skip(request.AgvCount).Take(request.AgvCount).ToList();
+            var goalPool = shuffled.Skip(request.AgvCount).Take(request.AgvCount).ToList();
+            goals = TaskDispatcher.Assign(starts, goalPool, field.Graph, request.Assignment);
         }
 
-        var goals = TaskDispatcher.Assign(starts, goalPool, field.Graph, request.Assignment);
         for (var i = 0; i < request.AgvCount; i++)
             agentSpecs.Add(new FleetAgentSpec($"agv-{i + 1}", starts[i], goals[i], Priority: i));
 
@@ -401,6 +406,42 @@ public sealed class SimulationService : ISimulationService
                 "JointResolver=Pibt is not supported with Planner=Sippwrt; the continuous-time executor resolves " +
                 "physical standoffs with CCBS (JointResolver=Cbs).",
                 nameof(request));
+    }
+
+    /// <summary>
+    /// (v4 ScenarioBench) The fixed starts and goals of a MovingAI benchmark scenario: AGV <c>i</c> gets the
+    /// <c>i</c>-th task of the <c>.scen</c> file. Every cell must be free on the imported map, and starts (and goals)
+    /// must be distinct across the fleet, so two AGVs never share a start or compete for one goal.
+    /// </summary>
+    private static (IReadOnlyList<string> Starts, IReadOnlyList<string> Goals) BenchmarkScenarioLayout(
+        SimulationRequest request, MovingAiMap? importedMap, GridField field)
+    {
+        if (importedMap is null)
+            throw new ArgumentException("MovingAiScenario requires MovingAiMap (the scenario's .map file).", nameof(request));
+
+        var tasks = MovingAiScenarioParser.Parse(request.MovingAiScenario!);
+        if (tasks.Count < request.AgvCount)
+            throw new ArgumentException(
+                $"The MovingAI scenario has {tasks.Count} task(s), but {request.AgvCount} AGVs need one each. Use fewer AGVs.",
+                nameof(request));
+
+        var fleetTasks = tasks.Take(request.AgvCount).ToList();
+        var starts = fleetTasks.Select(task => task.Start).ToList();
+        var goals = fleetTasks.Select(task => task.Goal).ToList();
+
+        var blocked = starts.Concat(goals).FirstOrDefault(cell => !field.Graph.HasSite(cell));
+        if (blocked is not null)
+            throw new ArgumentException(
+                $"The MovingAI scenario uses cell '{blocked}', which is not a free cell of the imported map. " +
+                "Check that the .scen file belongs to this .map file.",
+                nameof(request));
+        if (starts.Distinct(StringComparer.Ordinal).Count() != starts.Count
+            || goals.Distinct(StringComparer.Ordinal).Count() != goals.Count)
+            throw new ArgumentException(
+                $"The first {request.AgvCount} MovingAI scenario tasks share a start or a goal cell. Use fewer AGVs.",
+                nameof(request));
+
+        return (starts, goals);
     }
 
     /// <summary>
