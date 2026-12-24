@@ -376,7 +376,8 @@ Blog.Core.Api/wwwroot/Temp/Sessions
 /LoadingRobot.TouchSocketConsoleTest
 /Test/LoadingRobot.Test.Wpf
 
-.github/
+.github/*
+!.github/workflows/
 tmp/
 /Plugin/Robot/LoadingRobot.Plugin/Subsystems/UpperMounted/Driver/Udp/KR35/untitled2
 
