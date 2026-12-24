@@ -60,4 +60,31 @@ public sealed class ScenarioClosedLoopTests
         var ex = Assert.Throws<ArgumentException>(() => Run(6, 6, 14, 1, PlannerKind.Sipp, ScenarioKind.Obstacles));
         Assert.Contains("free cell", ex.Message);
     }
+
+    [Fact]
+    public void Imported_MovingAI_map_sets_the_field_and_runs_collision_free()
+    {
+        // 8 columns × 6 rows with a wall at column 3 open only on row 2; the request's 4×4 size is replaced.
+        const string map = "type octile\nheight 6\nwidth 8\nmap\n" +
+            "...@....\n...@....\n........\n...@....\n...@....\n...@....\n";
+
+        var r = Svc().RunAsync(new SimulationRequest(4, 4, 6, 3, PlannerKind.Sipp, MovingAiMap: map))
+            .GetAwaiter().GetResult();
+
+        Assert.Equal(8, r.Field.Width);
+        Assert.Equal(6, r.Field.Height);
+        Assert.Equal(8 * 6 - 5, r.Field.Sites.Count);
+        Assert.DoesNotContain(r.Field.Sites, s => s.Id == "r0c3");
+        Assert.Equal(0, r.Stats.Collisions);
+        Assert.NotEqual("CollisionDetected", r.Stats.Status);
+    }
+
+    [Fact]
+    public void Malformed_MovingAI_map_fails_with_a_clear_error()
+    {
+        var ex = Assert.Throws<ArgumentException>(() =>
+            Svc().RunAsync(new SimulationRequest(4, 4, 2, 1, PlannerKind.Sipp, MovingAiMap: "not a map"))
+                .GetAwaiter().GetResult());
+        Assert.Contains("MovingAI", ex.Message);
+    }
 }

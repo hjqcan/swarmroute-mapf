@@ -104,6 +104,13 @@ namespace SwarmRoute.Simulation.Application;
 /// blocking station weighs let-pass vs go-first numerically (default <see langword="false"/> ⇒ the V2/V1 gate ⇒
 /// byte-identical). Inert outside a lifelong run.
 /// </param>
+/// <param name="MovingAiMap">
+/// (v4 ScenarioBench) Opt-in: the text of a MovingAI benchmark <c>.map</c> file (default <see langword="null"/> ⇒
+/// the generated grid ⇒ byte-identical). When set on a <see cref="Simulation.Application.ScenarioMode.RandomStress"/>
+/// run, the map's size replaces <see cref="Width"/>/<see cref="Height"/> and its obstacles replace the
+/// <see cref="Scenario"/> preset (see <see cref="MovingAiMapParser"/>). The warehouse, lifelong and station
+/// scenarios generate their own layouts and ignore it.
+/// </param>
 public sealed record SimulationRequest(
     int Width,
     int Height,
@@ -123,7 +130,8 @@ public sealed record SimulationRequest(
     StationScenarioKind? StationScenario = null,
     ScenarioMode ScenarioMode = ScenarioMode.RandomStress,
     long? LifelongHorizonTicks = null,
-    bool LifelongCostBasedAdmission = false);
+    bool LifelongCostBasedAdmission = false,
+    string? MovingAiMap = null);
 
 /// <summary>(FMS-V1 R2) The built-in FMS station demo layouts a <see cref="SimulationRequest"/> may opt into.</summary>
 public enum StationScenarioKind

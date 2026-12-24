@@ -18,6 +18,8 @@
   "controls.scenario.open": "Open",
   "controls.scenario.bottleneck": "Bottleneck",
   "controls.scenario.obstacles": "Obstacles",
+  "controls.importMap": "Import MovingAI .map",
+  "controls.importMap.clear": "Remove imported map",
   "controls.assignment": "Assignment",
   "controls.assignment.random": "Random",
   "controls.assignment.nearest": "Nearest",

@@ -1,5 +1,6 @@
+import { useRef, useState } from 'react'
 import { Button, InputNumber, Segmented, Slider, Switch } from 'antd'
-import { Dices, Play, Loader2, Repeat, Sparkles, BarChart3, FileDown, Package, Anchor } from 'lucide-react'
+import { Dices, Play, Loader2, Repeat, Sparkles, BarChart3, FileDown, FileUp, Package, Anchor, X } from 'lucide-react'
 import { useIntl } from 'react-intl'
 import { useSimStore } from '@/store/simStore'
 import type { PlannerKind, ScenarioKind, AssignmentPolicy, ScenarioMode } from '@/types'
@@ -93,6 +94,19 @@ export default function ControlRail() {
   // backend then ignores the random grid + scenarioMode and runs the fixed corridor-with-one-blocking-station demo).
   // Passed as a run override so it never persists in params — a subsequent normal Run leaves stationScenario unset.
   const runMf1Demo = () => run({ stationScenario: 'MF1' })
+
+  // (v4 ScenarioBench) Import a MovingAI benchmark .map file: its text is sent as movingAiMap and the backend takes
+  // the grid size and obstacles from it, replacing width/height and the layout preset for random runs.
+  const mapInputRef = useRef<HTMLInputElement>(null)
+  const [mapFileName, setMapFileName] = useState<string | null>(null)
+  const importMap = async (file: File) => {
+    setParam('movingAiMap', await file.text())
+    setMapFileName(file.name)
+  }
+  const clearMap = () => {
+    setParam('movingAiMap', undefined)
+    setMapFileName(null)
+  }
 
   // RHCR is meaningful only for the discrete executors (1 tick = 1 hop). SIPPwRT plans in real continuous time.
   const horizonApplicable = planner !== 'Sippwrt'
@@ -208,6 +222,7 @@ export default function ControlRail() {
         </div>
         <Segmented
           block
+          disabled={params.movingAiMap != null}
           value={params.scenario ?? 'Open'}
           onChange={(v) => setParam('scenario', v as ScenarioKind)}
           options={[
@@ -216,6 +231,29 @@ export default function ControlRail() {
             { label: intl.formatMessage({ id: 'controls.scenario.obstacles' }), value: 'Obstacles' },
           ]}
         />
+        <input
+          ref={mapInputRef}
+          type="file"
+          accept=".map"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            if (file) void importMap(file)
+            e.target.value = ''
+          }}
+        />
+        <div className="mt-2 flex items-center gap-2">
+          <Button block icon={<FileUp size={16} />} onClick={() => mapInputRef.current?.click()}>
+            <span className="truncate">{mapFileName ?? intl.formatMessage({ id: 'controls.importMap' })}</span>
+          </Button>
+          {mapFileName != null && (
+            <Button
+              icon={<X size={16} />}
+              onClick={clearMap}
+              aria-label={intl.formatMessage({ id: 'controls.importMap.clear' })}
+            />
+          )}
+        </div>
       </div>
 
       {/* (v4 SwarmRoute Lab — Dispatcher) Goal assignment: Random pairing vs greedy nearest-robot vs Optimal
