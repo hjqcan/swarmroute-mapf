@@ -13,9 +13,13 @@ namespace SwarmRoute.Host.Controllers;
 public sealed class SimulationController : ControllerBase
 {
     private readonly ISimulationService _simulation;
+    private readonly IBenchmarkService _benchmark;
 
-    public SimulationController(ISimulationService simulation)
-        => _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
+    public SimulationController(ISimulationService simulation, IBenchmarkService benchmark)
+    {
+        _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
+        _benchmark = benchmark ?? throw new ArgumentNullException(nameof(benchmark));
+    }
 
     /// <summary>Runs a simulation and returns the field, per-agent paths and the replay timeline.</summary>
     [HttpPost("run")]
@@ -31,6 +35,26 @@ public sealed class SimulationController : ControllerBase
         catch (ArgumentException ex)
         {
             return BadRequest(new ProblemDetails { Title = "Invalid simulation request", Detail = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Runs MovingAI benchmark instances in batch and returns success rate, flowtime, makespan and runtime per
+    /// solver configuration and fleet size.
+    /// </summary>
+    [HttpPost("benchmark")]
+    [ProducesResponseType(typeof(BenchmarkResultDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Benchmark([FromBody] BenchmarkRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _benchmark.RunAsync(request, cancellationToken);
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new ProblemDetails { Title = "Invalid benchmark request", Detail = ex.Message });
         }
     }
 }
