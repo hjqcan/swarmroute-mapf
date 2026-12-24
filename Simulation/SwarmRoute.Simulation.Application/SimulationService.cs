@@ -62,17 +62,26 @@ public sealed class SimulationService : ISimulationService
         if (request.ScenarioMode is ScenarioMode.WarehouseWellFormed or ScenarioMode.LifelongDispatch)
             return await RunWarehouseWellFormedAsync(request, cancellationToken).ConfigureAwait(false);
 
+        // (v4 ScenarioBench) An imported MovingAI benchmark map supplies the grid size and the obstacles, replacing
+        // the request's Width/Height and its ScenarioKind preset.
+        var importedMap = request.MovingAiMap is null ? null : MovingAiMapParser.Parse(request.MovingAiMap);
+        if (importedMap is not null)
+            request = request with { Width = importedMap.Width, Height = importedMap.Height };
+
         Validate(request);
 
         // 1. Build the grid field (graph + render metadata). (v4 ScenarioBench) Carve the scenario's obstacles into
         //    the grid; the free cells (field.Sites) are what the fleet plans over and is assigned starts/goals from.
-        var obstacles = ScenarioObstacles.For(request.Scenario, request.Width, request.Height);
+        var obstacles = importedMap?.Obstacles ?? ScenarioObstacles.For(request.Scenario, request.Width, request.Height);
         var field = _gridFactory.BuildGrid(request.Width, request.Height, obstacles: obstacles);
         if (field.Sites.Count < 2 * request.AgvCount)
+        {
+            var layout = importedMap is null ? $"Scenario '{request.Scenario}'" : "The imported MovingAI map";
             throw new ArgumentException(
-                $"Scenario '{request.Scenario}' leaves {field.Sites.Count} free cell(s), but {2 * request.AgvCount} are " +
+                $"{layout} leaves {field.Sites.Count} free cell(s), but {2 * request.AgvCount} are " +
                 $"needed for {request.AgvCount} AGVs (a distinct start + goal each). Use fewer AGVs or a larger / opener field.",
                 nameof(request));
+        }
 
         // 2. Assign per-agent starts + distinct goals.
         //    - Continuation run (request.Starts supplied & valid): keep each AGV where it is and give it a NEW

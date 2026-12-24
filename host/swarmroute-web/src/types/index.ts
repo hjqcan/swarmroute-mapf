@@ -123,6 +123,9 @@ export interface SimulationRequest {
   /** (v4 SwarmRoute Lab — ScenarioBench) The map layout (default `Open` = uniform grid). Obstacle scenarios carve
    *  walls / pillars so the metrics, heatmap, guidance and continuous-time are exercised on a non-uniform field. */
   scenario?: ScenarioKind
+  /** (v4 SwarmRoute Lab — ScenarioBench) The text of a MovingAI benchmark .map file. When set on a RandomStress run
+   *  the backend takes the grid size and obstacles from it, replacing width/height and {@link scenario}. */
+  movingAiMap?: string
   /** (v4 SwarmRoute Lab — Dispatcher) How the dispatcher matches AGVs to goals (default `Random`). `Optimal` is the
    *  Hungarian min-total-travel matching; `Nearest` the greedy nearest-robot heuristic — both cut travel. */
   assignment?: AssignmentPolicy
