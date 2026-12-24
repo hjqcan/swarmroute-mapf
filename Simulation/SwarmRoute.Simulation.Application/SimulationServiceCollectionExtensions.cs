@@ -18,6 +18,7 @@ public static class SimulationServiceCollectionExtensions
         services.TryAddSingleton<GridFieldFactory>();
         services.TryAddSingleton<FleetLoopDriver>();
         services.TryAddScoped<ISimulationService, SimulationService>();
+        services.TryAddScoped<IBenchmarkService, BenchmarkService>();
 
         return services;
     }
