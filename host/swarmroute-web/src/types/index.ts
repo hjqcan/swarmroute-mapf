@@ -126,6 +126,7 @@ export interface SimulationRequest {
   /** (v4 SwarmRoute Lab — ScenarioBench) The text of a MovingAI benchmark .map file. When set on a RandomStress run
    *  the backend takes the grid size and obstacles from it, replacing width/height and {@link scenario}. */
   movingAiMap?: string
+  movingAiScenario?: string
   /** (v4 SwarmRoute Lab — Dispatcher) How the dispatcher matches AGVs to goals (default `Random`). `Optimal` is the
    *  Hungarian min-total-travel matching; `Nearest` the greedy nearest-robot heuristic — both cut travel. */
   assignment?: AssignmentPolicy

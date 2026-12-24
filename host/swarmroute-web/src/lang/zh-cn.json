@@ -20,6 +20,8 @@
   "controls.scenario.obstacles": "障碍",
   "controls.importMap": "导入 MovingAI .map",
   "controls.importMap.clear": "移除已导入的地图",
+  "controls.importScenario": "导入 MovingAI .scen",
+  "controls.importScenario.clear": "移除已导入的任务场景",
   "controls.assignment": "派单",
   "controls.assignment.random": "随机",
   "controls.assignment.nearest": "最近",

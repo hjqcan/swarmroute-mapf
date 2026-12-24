@@ -111,6 +111,13 @@ namespace SwarmRoute.Simulation.Application;
 /// <see cref="Scenario"/> preset (see <see cref="MovingAiMapParser"/>). The warehouse, lifelong and station
 /// scenarios generate their own layouts and ignore it.
 /// </param>
+/// <param name="MovingAiScenario">
+/// (v4 ScenarioBench) Opt-in: the text of a MovingAI benchmark <c>.scen</c> file for <see cref="MovingAiMap"/>
+/// (default <see langword="null"/> => seeded random starts and goals => byte-identical). When set, AGV <c>i</c> runs
+/// the file's <c>i</c>-th task: its start and goal are fixed, replacing the random layout, <see cref="Starts"/> and
+/// the <see cref="Assignment"/> policy, so a run reproduces the published benchmark instance
+/// (see <see cref="MovingAiScenarioParser"/>). Requires <see cref="MovingAiMap"/>.
+/// </param>
 public sealed record SimulationRequest(
     int Width,
     int Height,
@@ -131,7 +138,8 @@ public sealed record SimulationRequest(
     ScenarioMode ScenarioMode = ScenarioMode.RandomStress,
     long? LifelongHorizonTicks = null,
     bool LifelongCostBasedAdmission = false,
-    string? MovingAiMap = null);
+    string? MovingAiMap = null,
+    string? MovingAiScenario = null);
 
 /// <summary>(FMS-V1 R2) The built-in FMS station demo layouts a <see cref="SimulationRequest"/> may opt into.</summary>
 public enum StationScenarioKind

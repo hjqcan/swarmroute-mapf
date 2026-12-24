@@ -106,6 +106,20 @@ export default function ControlRail() {
   const clearMap = () => {
     setParam('movingAiMap', undefined)
     setMapFileName(null)
+    clearScenario()
+  }
+
+  // The map's matching .scen file fixes each AGV's start and goal (AGV i runs the file's i-th task), replacing the
+  // seeded random layout, so a run reproduces the published benchmark instance.
+  const scenarioInputRef = useRef<HTMLInputElement>(null)
+  const [scenarioFileName, setScenarioFileName] = useState<string | null>(null)
+  const importScenario = async (file: File) => {
+    setParam('movingAiScenario', await file.text())
+    setScenarioFileName(file.name)
+  }
+  function clearScenario() {
+    setParam('movingAiScenario', undefined)
+    setScenarioFileName(null)
   }
 
   // RHCR is meaningful only for the discrete executors (1 tick = 1 hop). SIPPwRT plans in real continuous time.
@@ -254,6 +268,33 @@ export default function ControlRail() {
             />
           )}
         </div>
+        {mapFileName != null && (
+          <div className="mt-2 flex items-center gap-2">
+            <input
+              ref={scenarioInputRef}
+              type="file"
+              accept=".scen"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                if (file) void importScenario(file)
+                e.target.value = ''
+              }}
+            />
+            <Button block icon={<FileUp size={16} />} onClick={() => scenarioInputRef.current?.click()}>
+              <span className="truncate">
+                {scenarioFileName ?? intl.formatMessage({ id: 'controls.importScenario' })}
+              </span>
+            </Button>
+            {scenarioFileName != null && (
+              <Button
+                icon={<X size={16} />}
+                onClick={clearScenario}
+                aria-label={intl.formatMessage({ id: 'controls.importScenario.clear' })}
+              />
+            )}
+          </div>
+        )}
       </div>
 
       {/* (v4 SwarmRoute Lab — Dispatcher) Goal assignment: Random pairing vs greedy nearest-robot vs Optimal
