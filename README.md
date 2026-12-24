@@ -236,8 +236,24 @@ Verification evidence: `dotnet test SwarmRoute.Mapf.sln` passes, including `Sipp
 `SippClosedLoopTests`; `POST /api/simulation/run` with a 7×7 / 16-AGV SIPP run returns `Completed`, `0`
 collisions, and all agents arrived.
 
-**Next.** v2 is priority SIPP + rolling horizon / prevention, and v3 is local CBS/CCBS plus continuous-time
-SIPPwRT.
+**v2 (partially delivered).** Rolling horizon and avoidance-style prevention, both opt-in and off by default:
+- RHCR rolling window via `HorizonWindowMs` on the simulation request.
+- Grant-time wait-for-cycle prevention (`PreventDeadlockCycles`), wired into `TryReserve`.
+- The explicit AA-SIPP(m) variant was rejected; PIBT moved to v3.
+
+**v3 (delivered).** Joint solving for congested zones, all opt-in:
+- Zone-local PIBT in the executor (`"jointResolver":"Pibt"`, with `"planner":"Sipp"`).
+- Local CBS / CCBS (`"jointResolver":"Cbs"`, with `"planner":"Sipp"` or `"Sippwrt"`), reusing `SippPathPlanner`
+  as the low-level search.
+- Continuous-time SIPPwRT (`"planner":"Sippwrt"`) with real-millisecond trajectory replay.
+- The host seam: `IJointStepPlanner` + `ReservationTable.TryGrantJointStep` for atomic joint commits in the
+  autonomous `FleetCoordinationLoop`.
+
+**Next: v4 — SwarmRoute Lab + GuidanceGraph Optimizer.** A warehouse-grade evaluation and optimization
+platform: ScenarioBench (realistic benchmark scenarios), a standard TraceEvent format, a Metrics Engine, the
+GuidanceGraph traffic-engineering layer, and a Benchmark Dashboard. The milestone table lives in
+[`docs/architecture-design.md`](docs/architecture-design.md) and the v4 plan in
+[`docs/下一步計劃研究.md`](docs/下一步計劃研究.md).
 
 ---
 
