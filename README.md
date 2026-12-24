@@ -196,6 +196,28 @@ npm run dev            # http://localhost:5173  (Vite proxies /api → http://lo
 Set a field size + AGV count, press **运行 (Run)**, and watch each AGV travel A→B along its planned path while
 the **space-time reservation ribbon** shows why no two ever share a control point.
 
+### Run MovingAI MAPF benchmarks
+The simulation accepts the [MovingAI MAPF benchmark](https://movingai.com/benchmarks/mapf/index.html) files as
+text. `movingAiMap` (a `.map` file) replaces the grid size and the layout preset. `movingAiScenario` (the map's
+`.scen` file) fixes each AGV's start and goal, so AGV `i` runs the file's `i`-th task.
+```bash
+jq -n --rawfile map random-32-32-20.map --rawfile scen random-32-32-20-random-1.scen \
+  '{width:1,height:1,agvCount:20,planner:"Sipp",movingAiMap:$map,movingAiScenario:$scen}' |
+  curl -s -XPOST localhost:5062/api/simulation/run -H 'content-type: application/json' -d @-
+```
+`POST /api/simulation/benchmark` compares solver setups in one request. Every configuration runs every `.scen`
+file at every fleet size, and each row reports the solved count, success rate, mean flowtime, mean makespan
+and mean runtime:
+```bash
+jq -n --rawfile map random-32-32-20.map --rawfile scen random-32-32-20-random-1.scen \
+  '{movingAiMap:$map, scenarios:[{name:"random-1",text:$scen}], fleetSizes:[10,20,30],
+    configurations:[{name:"sipp",planner:"Sipp"},
+                    {name:"sipp+pibt",planner:"Sipp",jointResolver:"Pibt",stepAside:true,preventDeadlockCycles:true}]}' |
+  curl -s -XPOST localhost:5062/api/simulation/benchmark -H 'content-type: application/json' -d @-
+```
+In the web console, the simulator's **Import MovingAI .map** / **.scen** buttons load the same files for a
+single run, and the **Benchmark** view runs the comparison and shows the table.
+
 ### Run with Docker Compose (PostgreSQL + RabbitMQ)
 ```bash
 docker compose up --build      # postgres:16 + rabbitmq:3-management + the host on :8080
