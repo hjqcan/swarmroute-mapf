@@ -134,6 +134,21 @@
   "state.Waiting": "Waiting",
   "state.Moving": "Moving",
   "state.Arrived": "Arrived",
+  "nav.simulator": "Simulator",
+  "nav.benchmark": "Benchmark",
+  "benchmark.map": "Map",
+  "benchmark.scenarios": "Scenarios",
+  "benchmark.scenarios.count": "{count} .scen file(s)",
+  "benchmark.fleetSizes": "Fleet sizes",
+  "benchmark.configurations": "Solver setups",
+  "benchmark.col.fleetSize": "AGVs",
+  "benchmark.col.configuration": "Setup",
+  "benchmark.col.solved": "Solved",
+  "benchmark.col.successRate": "Success rate",
+  "benchmark.col.flowtime": "Mean flowtime (ticks)",
+  "benchmark.col.makespan": "Mean makespan (ticks)",
+  "benchmark.col.runtime": "Mean runtime (ms)",
+
 
   "lang.toggle": "简体中文"
 }

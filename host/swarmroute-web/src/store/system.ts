@@ -3,10 +3,15 @@ import { devtools, persist } from 'zustand/middleware'
 
 export type Lang = 'zh-CN' | 'en-US'
 
-/** System / UI preferences (language). Mirrors gurkirbshmi's system store. */
+/** The console's top-level views: the single-run simulator and the MovingAI benchmark comparison. */
+export type View = 'simulator' | 'benchmark'
+
+/** System / UI preferences (language, active view). Mirrors gurkirbshmi's system store. */
 export interface SystemState {
   lang: Lang
   setLang: (lang: Lang) => void
+  view: View
+  setView: (view: View) => void
 }
 
 export const useSystemState = create<SystemState>()(
@@ -20,6 +25,8 @@ export const useSystemState = create<SystemState>()(
           if (typeof window !== 'undefined') localStorage.setItem('lang', lang)
           set({ lang })
         },
+        view: 'simulator',
+        setView: (view: View) => set({ view }),
       }),
       {
         name: 'system',
