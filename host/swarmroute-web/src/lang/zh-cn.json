@@ -134,6 +134,21 @@
   "state.Waiting": "等待",
   "state.Moving": "行进",
   "state.Arrived": "已达",
+  "nav.simulator": "仿真",
+  "nav.benchmark": "基准评测",
+  "benchmark.map": "地图",
+  "benchmark.scenarios": "任务场景",
+  "benchmark.scenarios.count": "{count} 个 .scen 文件",
+  "benchmark.fleetSizes": "车队规模",
+  "benchmark.configurations": "求解配置",
+  "benchmark.col.fleetSize": "AGV 数",
+  "benchmark.col.configuration": "配置",
+  "benchmark.col.solved": "已求解",
+  "benchmark.col.successRate": "成功率",
+  "benchmark.col.flowtime": "平均 flowtime（tick）",
+  "benchmark.col.makespan": "平均 makespan（tick）",
+  "benchmark.col.runtime": "平均耗时（ms）",
+
 
   "lang.toggle": "English"
 }

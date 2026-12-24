@@ -1,13 +1,15 @@
-import { Button } from 'antd'
+import { Button, Segmented } from 'antd'
 import { Languages, Waypoints } from 'lucide-react'
 import { useIntl } from 'react-intl'
-import { useSystemState } from '@/store/system'
+import { useSystemState, type View } from '@/store/system'
 
-/** Top bar: product mark + title, and a language toggle (zh-CN ⇄ en-US). */
+/** Top bar: product mark + title, the view switch, and a language toggle (zh-CN ⇄ en-US). */
 export default function AppHeader() {
   const intl = useIntl()
   const lang = useSystemState((s) => s.lang)
   const setLang = useSystemState((s) => s.setLang)
+  const view = useSystemState((s) => s.view)
+  const setView = useSystemState((s) => s.setView)
 
   return (
     <header className="flex shrink-0 items-center justify-between border-b border-hairline bg-panel px-4 py-2.5 sm:px-6">
@@ -24,6 +26,14 @@ export default function AppHeader() {
           </p>
         </div>
       </div>
+      <Segmented
+        value={view}
+        onChange={(v) => setView(v as View)}
+        options={[
+          { label: intl.formatMessage({ id: 'nav.simulator' }), value: 'simulator' },
+          { label: intl.formatMessage({ id: 'nav.benchmark' }), value: 'benchmark' },
+        ]}
+      />
       <Button
         type="text"
         size="small"

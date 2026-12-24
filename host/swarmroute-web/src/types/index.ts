@@ -404,3 +404,42 @@ export interface OrderDispatch {
   maxQueueDepth: number
   policy: string
 }
+
+/** A named MovingAI benchmark .scen file: one benchmark instance per fleet size. */
+export interface BenchmarkScenarioFile {
+  name: string
+  text: string
+}
+
+/** A named solver setup to compare in a benchmark. */
+export interface BenchmarkConfiguration {
+  name: string
+  planner: PlannerKind
+  jointResolver?: JointResolverKind
+  stepAside?: boolean
+  preventDeadlockCycles?: boolean
+}
+
+/** Inputs to a batch benchmark on one MovingAI map (POST /api/simulation/benchmark). */
+export interface BenchmarkRequest {
+  movingAiMap: string
+  scenarios: BenchmarkScenarioFile[]
+  fleetSizes: number[]
+  configurations: BenchmarkConfiguration[]
+}
+
+/** One configuration's aggregate over all scenario files at one fleet size; means cover solved instances only. */
+export interface BenchmarkRow {
+  configuration: string
+  fleetSize: number
+  instances: number
+  solved: number
+  successRate: number
+  meanFlowtimeTicks: number | null
+  meanMakespanTicks: number | null
+  meanRuntimeMs: number
+}
+
+export interface BenchmarkResult {
+  rows: BenchmarkRow[]
+}

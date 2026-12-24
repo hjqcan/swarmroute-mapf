@@ -6,6 +6,7 @@ import { useSystemState } from '@/store/system'
 import { languageMessage } from '@/lang'
 import { COLORS } from '@/utils/palette'
 import SimulatorPage from '@/pages/simulator'
+import BenchmarkPage from '@/pages/benchmark'
 
 const FONT_SANS = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 
@@ -16,6 +17,7 @@ const FONT_SANS = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-ser
  */
 export default function App() {
   const lang = useSystemState((s) => s.lang)
+  const view = useSystemState((s) => s.view)
 
   return (
     <ConfigProvider
@@ -65,7 +67,7 @@ export default function App() {
         defaultLocale="zh-CN"
         onError={() => undefined}
       >
-        <SimulatorPage />
+        {view === 'benchmark' ? <BenchmarkPage /> : <SimulatorPage />}
       </IntlProvider>
     </ConfigProvider>
   )
